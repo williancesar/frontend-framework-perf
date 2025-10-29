@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-inter: 'Inter', sans-serif;
+  --font-rajdhani: 'Rajdhani', sans-serif;
+}
+
+@layer base {
+  body {
+    @apply text-[#2C2C2C];
+  }
+}
+
+@layer utilities {
+  .sprite-small {
+    @apply w-16 h-16;
+  }
+
+  .sprite-medium {
+    @apply w-24 h-24;
+  }
+
+  .sprite-large {
+    @apply w-64 h-64;
+  }
+}

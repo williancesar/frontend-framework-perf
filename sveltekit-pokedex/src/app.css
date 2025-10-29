@@ -1,0 +1,210 @@
+@import "tailwindcss";
+
+/**
+ * Pokédex Design System - Tailwind v4 Configuration
+ * Converted from tailwind.config.js to CSS-based theme
+ */
+@theme {
+	/* Colors - Primary */
+	--color-primary: #EE1515;
+	--color-primary-light: #FF4444;
+	--color-primary-dark: #CC0000;
+
+	/* Colors - Secondary */
+	--color-secondary: #3B4CCA;
+	--color-secondary-light: #5A6FE8;
+	--color-secondary-dark: #2A3BA0;
+
+	/* Colors - Success */
+	--color-success: #4CAF50;
+	--color-success-light: #81C784;
+	--color-success-dark: #388E3C;
+
+	/* Colors - Warning */
+	--color-warning: #FFC107;
+	--color-warning-light: #FFD54F;
+	--color-warning-dark: #FFA000;
+
+	/* Colors - Error */
+	--color-error: #F44336;
+	--color-error-light: #E57373;
+	--color-error-dark: #D32F2F;
+
+	/* Colors - Info */
+	--color-info: #2196F3;
+	--color-info-light: #64B5F6;
+	--color-info-dark: #1976D2;
+
+	/* Colors - Pokémon Types */
+	--color-type-normal: #A8A878;
+	--color-type-fire: #F08030;
+	--color-type-water: #6890F0;
+	--color-type-electric: #F8D030;
+	--color-type-grass: #78C850;
+	--color-type-ice: #98D8D8;
+	--color-type-fighting: #C03028;
+	--color-type-poison: #A040A0;
+	--color-type-ground: #E0C068;
+	--color-type-flying: #A890F0;
+	--color-type-psychic: #F85888;
+	--color-type-bug: #A8B820;
+	--color-type-rock: #B8A038;
+	--color-type-ghost: #705898;
+	--color-type-dragon: #7038F8;
+	--color-type-dark: #705848;
+	--color-type-steel: #B8B8D0;
+	--color-type-fairy: #EE99AC;
+
+	/* Colors - Stats */
+	--color-stat-hp: #FF5959;
+	--color-stat-attack: #F5AC78;
+	--color-stat-defense: #FAE078;
+	--color-stat-special-attack: #9DB7F5;
+	--color-stat-special-defense: #A7DB8D;
+	--color-stat-speed: #FA92B2;
+	--color-stat-low: #F44336;
+	--color-stat-medium: #FFC107;
+	--color-stat-high: #4CAF50;
+
+	/* Colors - Neutrals */
+	--color-background: #F5F5F5;
+	--color-surface: #FFFFFF;
+	--color-border: #E0E0E0;
+	--color-divider: #BDBDBD;
+
+	/* Colors - Gray Scale (Tailwind v4 requires explicit definition) */
+	/* Using OKLCH format for better color accuracy and perceptual uniformity */
+	--color-gray-50: oklch(0.984 0.003 247.858);
+	--color-gray-100: oklch(0.968 0.007 247.896);
+	--color-gray-200: oklch(0.929 0.013 255.508);
+	--color-gray-300: oklch(0.869 0.022 252.894);
+	--color-gray-400: oklch(0.704 0.04 256.788);
+	--color-gray-500: oklch(0.554 0.046 257.417);
+	--color-gray-600: oklch(0.446 0.043 257.281);
+	--color-gray-700: oklch(0.372 0.044 257.287);
+	--color-gray-800: oklch(0.279 0.041 260.031);
+	--color-gray-900: oklch(0.208 0.042 265.755);
+	--color-gray-950: oklch(0.129 0.042 264.695);
+
+	/* Font Families */
+	--font-sans: Inter, system-ui, sans-serif;
+	--font-heading: Rajdhani, Inter, system-ui, sans-serif;
+	--font-mono: "Roboto Mono", "Courier New", monospace;
+
+	/* Font Sizes */
+	--font-size-xs: 0.75rem;
+	--font-size-sm: 0.875rem;
+	--font-size-base: 1rem;
+	--font-size-lg: 1.125rem;
+	--font-size-xl: 1.25rem;
+	--font-size-2xl: 1.5rem;
+	--font-size-3xl: 1.875rem;
+	--font-size-4xl: 2.25rem;
+	--font-size-5xl: 3rem;
+	--font-size-6xl: 3.75rem;
+
+	/* Border Radius */
+	--radius-none: 0;
+	--radius-sm: 0.25rem;
+	--radius-base: 0.5rem;
+	--radius-md: 0.75rem;
+	--radius-lg: 1rem;
+	--radius-xl: 1.5rem;
+	--radius-2xl: 2rem;
+	--radius-full: 9999px;
+
+	/* Box Shadows */
+	--shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+	--shadow-base: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+	--shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+	--shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+	--shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+	--shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+	--shadow-pokedex: 0 8px 16px rgba(238, 21, 21, 0.2);
+	--shadow-card-hover: 0 12px 24px rgba(0, 0, 0, 0.15);
+
+	/* Transition Duration - For duration-* utilities in Tailwind v4 */
+	--duration-fast: 150ms;
+	--duration-base: 250ms;
+	--duration-slow: 350ms;
+	--duration-bounce: 500ms;
+
+	/* Z-Index */
+	--z-dropdown: 1000;
+	--z-sticky: 1100;
+	--z-fixed: 1200;
+	--z-overlay: 1300;
+	--z-modal: 1400;
+	--z-popover: 1500;
+	--z-tooltip: 1600;
+}
+
+/* Global styles */
+@layer base {
+	body {
+		@apply bg-background text-gray-900 font-sans;
+	}
+
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		@apply font-heading;
+	}
+}
+
+/* Custom components */
+@layer components {
+	.pokedex-card {
+		@apply bg-surface rounded-lg shadow-md transition-all duration-250 hover:shadow-card-hover hover:scale-[1.02];
+	}
+
+	.type-badge {
+		@apply inline-flex items-center justify-center h-6 px-3 rounded-full text-sm font-semibold text-white;
+	}
+
+	.stat-bar {
+		@apply h-2 rounded-full bg-gray-200 overflow-hidden;
+	}
+
+	.stat-bar-fill {
+		@apply h-full transition-all duration-250;
+	}
+
+	.btn-primary {
+		@apply bg-primary text-white px-4 py-2 rounded-md font-medium hover:bg-primary-dark transition-colors duration-250;
+	}
+
+	.btn-secondary {
+		@apply bg-secondary text-white px-4 py-2 rounded-md font-medium hover:bg-secondary-dark transition-colors duration-250;
+	}
+
+	.input-field {
+		@apply w-full px-4 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
+	}
+}
+
+/* Utilities */
+@layer utilities {
+	.sprite-small {
+		width: 64px;
+		height: 64px;
+	}
+
+	.sprite-medium {
+		width: 96px;
+		height: 96px;
+	}
+
+	.sprite-large {
+		width: 256px;
+		height: 256px;
+	}
+
+	.sprite-xlarge {
+		width: 475px;
+		height: 475px;
+	}
+}

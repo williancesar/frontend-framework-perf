@@ -1,0 +1,186 @@
+// Pokédex Prisma Schema
+// Based on Gen 1 PostgreSQL database schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =====================================================
+// CORE TABLES
+// =====================================================
+
+model Type {
+  id          Int      @id @db.SmallInt
+  name        String   @unique @db.VarChar(20)
+  colorHex    String   @map("color_hex") @db.Char(7)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pokemonTypes PokemonType[]
+
+  @@map("types")
+}
+
+model Ability {
+  id          Int      @id @db.SmallInt
+  name        String   @unique @db.VarChar(50)
+  description String?  @db.Text
+  generation  Int      @default(1) @db.SmallInt
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pokemonAbilities PokemonAbility[]
+
+  @@map("abilities")
+}
+
+model Pokemon {
+  id                Int      @id @db.SmallInt
+  nationalDexNumber Int      @unique @map("national_dex_number") @db.SmallInt
+  name              String   @unique @db.Citext
+  height            Decimal? @db.Decimal(4, 1)
+  weight            Decimal? @db.Decimal(5, 1)
+  baseExperience    Int?     @map("base_experience") @db.SmallInt
+  spriteUrl         String?  @map("sprite_url") @db.VarChar(255)
+  spriteShinyUrl    String?  @map("sprite_shiny_url") @db.VarChar(255)
+  artworkUrl        String?  @map("artwork_url") @db.VarChar(255)
+  description       String?  @db.Text
+  species           String?  @db.VarChar(100)
+  generation        Int      @default(1) @db.SmallInt
+  isLegendary       Boolean  @default(false) @map("is_legendary")
+  isMythical        Boolean  @default(false) @map("is_mythical")
+  metadata          Json?    @default("{}")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  types       PokemonType[]
+  abilities   PokemonAbility[]
+  stats       Stat?
+  favorites   UserFavorite[]
+  collections CollectionItem[]
+
+  @@map("pokemon")
+}
+
+model PokemonType {
+  pokemonId Int @map("pokemon_id") @db.SmallInt
+  typeId    Int @map("type_id") @db.SmallInt
+  slot      Int @db.SmallInt
+
+  pokemon Pokemon @relation(fields: [pokemonId], references: [id], onDelete: Cascade)
+  type    Type    @relation(fields: [typeId], references: [id], onDelete: Restrict)
+
+  @@id([pokemonId, slot])
+  @@unique([pokemonId, typeId])
+  @@index([typeId])
+  @@map("pokemon_types")
+}
+
+model PokemonAbility {
+  pokemonId Int     @map("pokemon_id") @db.SmallInt
+  abilityId Int     @map("ability_id") @db.SmallInt
+  isHidden  Boolean @default(false) @map("is_hidden")
+  slot      Int     @db.SmallInt
+
+  pokemon Pokemon @relation(fields: [pokemonId], references: [id], onDelete: Cascade)
+  ability Ability @relation(fields: [abilityId], references: [id], onDelete: Restrict)
+
+  @@id([pokemonId, slot])
+  @@unique([pokemonId, abilityId])
+  @@index([abilityId])
+  @@map("pokemon_abilities")
+}
+
+model Stat {
+  pokemonId       Int      @id @map("pokemon_id") @db.SmallInt
+  hp              Int      @db.SmallInt
+  attack          Int      @db.SmallInt
+  defense         Int      @db.SmallInt
+  specialAttack   Int      @map("special_attack") @db.SmallInt
+  specialDefense  Int      @map("special_defense") @db.SmallInt
+  speed           Int      @db.SmallInt
+  total           Int      @db.SmallInt
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  pokemon Pokemon @relation(fields: [pokemonId], references: [id], onDelete: Cascade)
+
+  @@map("stats")
+}
+
+// =====================================================
+// USER SYSTEM TABLES
+// =====================================================
+
+model User {
+  id            String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  email         String    @unique @db.Citext
+  username      String?   @unique @db.Citext
+  passwordHash  String    @map("password_hash") @db.VarChar(255)
+  displayName   String?   @map("display_name") @db.VarChar(100)
+  avatarUrl     String?   @map("avatar_url") @db.VarChar(255)
+  isActive      Boolean   @default(true) @map("is_active")
+  emailVerified Boolean   @default(false) @map("email_verified")
+  lastLoginAt   DateTime? @map("last_login_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  favorites   UserFavorite[]
+  collections UserCollection[]
+
+  @@index([email])
+  @@index([username])
+  @@map("users")
+}
+
+model UserFavorite {
+  userId    String   @map("user_id") @db.Uuid
+  pokemonId Int      @map("pokemon_id") @db.SmallInt
+  notes     String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pokemon Pokemon @relation(fields: [pokemonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, pokemonId])
+  @@index([pokemonId])
+  @@index([createdAt(sort: Desc)])
+  @@map("user_favorites")
+}
+
+model UserCollection {
+  id          String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  name        String   @db.VarChar(100)
+  description String?  @db.Text
+  isPublic    Boolean  @default(false) @map("is_public")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CollectionItem[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("user_collections")
+}
+
+model CollectionItem {
+  collectionId String   @map("collection_id") @db.Uuid
+  pokemonId    Int      @map("pokemon_id") @db.SmallInt
+  position     Int?     @db.SmallInt
+  notes        String?  @db.Text
+  addedAt      DateTime @default(now()) @map("added_at") @db.Timestamptz(6)
+
+  collection UserCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  pokemon    Pokemon        @relation(fields: [pokemonId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, pokemonId])
+  @@index([pokemonId])
+  @@map("collection_items")
+}

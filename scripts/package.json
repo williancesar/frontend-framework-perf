@@ -1,0 +1,16 @@
+{
+  "name": "pokedex-scripts",
+  "version": "1.0.0",
+  "description": "Database seeding and utility scripts for Pokedex application",
+  "main": "seed-pokemon.js",
+  "scripts": {
+    "seed": "node seed-pokemon.js",
+    "seed:docker": "docker-compose exec postgres node /scripts/seed-pokemon.js"
+  },
+  "dependencies": {
+    "pg": "^8.11.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

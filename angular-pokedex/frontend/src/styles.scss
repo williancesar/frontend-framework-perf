@@ -1,0 +1,119 @@
+/* Angular Material Theme */
+@use '@angular/material' as mat;
+
+/* Import design tokens */
+@import url('../../../design-system/tokens/design-tokens.css');
+
+@include mat.core();
+
+/* Define custom Material 3 theme based on Pokédex colors */
+$pokedex-theme: mat.define-theme((
+  color: (
+    theme-type: light,
+    primary: mat.$red-palette,
+    tertiary: mat.$blue-palette,
+  ),
+  typography: (
+    brand-family: var(--font-primary),
+    plain-family: var(--font-primary),
+  ),
+  density: (
+    scale: 0,
+  )
+));
+
+/* Apply Material 3 theme - must be wrapped in a selector for M3 compatibility */
+html {
+  @include mat.all-component-themes($pokedex-theme);
+}
+
+/* Override Material 3 theme with custom Pokédex colors using design tokens */
+:root {
+  --mat-sys-primary: var(--color-primary, #EE1515);
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-primary-container: #fcc;
+  --mat-sys-on-primary-container: #660000;
+
+  --mat-sys-secondary: var(--color-secondary, #3B4CCA);
+  --mat-sys-on-secondary: #ffffff;
+  --mat-sys-secondary-container: #c5cae9;
+  --mat-sys-on-secondary-container: #1a237e;
+
+  --mat-sys-tertiary: var(--color-secondary, #3B4CCA);
+  --mat-sys-on-tertiary: #ffffff;
+}
+
+/* Global Styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-primary);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+  line-height: var(--line-height-tight);
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* Utility Classes */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.mt-1 { margin-top: var(--spacing-1); }
+.mt-2 { margin-top: var(--spacing-2); }
+.mt-3 { margin-top: var(--spacing-3); }
+.mt-4 { margin-top: var(--spacing-4); }
+
+.mb-1 { margin-bottom: var(--spacing-1); }
+.mb-2 { margin-bottom: var(--spacing-2); }
+.mb-3 { margin-bottom: var(--spacing-3); }
+.mb-4 { margin-bottom: var(--spacing-4); }
+
+/* Material Design Overrides */
+.mat-mdc-button,
+.mat-mdc-raised-button {
+  text-transform: none !important;
+  letter-spacing: 0.5px;
+}
+
+.mat-mdc-card {
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-md) !important;
+}
+
+.mat-mdc-card:hover {
+  box-shadow: var(--shadow-lg) !important;
+}

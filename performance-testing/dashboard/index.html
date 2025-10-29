@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pokédex Performance Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #333;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 2.5em;
+      color: #667eea;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 1.2em;
+      color: #666;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .metric-card {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    .metric-card h3 {
+      font-size: 1.2em;
+      margin-bottom: 15px;
+      color: #667eea;
+      border-bottom: 2px solid #f0f0f0;
+      padding-bottom: 10px;
+    }
+
+    .framework-comparison {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .framework-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .framework-name {
+      width: 100px;
+      font-weight: 600;
+      font-size: 0.9em;
+    }
+
+    .bar-container {
+      flex: 1;
+      height: 30px;
+      background: #f0f0f0;
+      border-radius: 5px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+      color: white;
+      font-weight: 600;
+      font-size: 0.85em;
+    }
+
+    .bar-fill.nextjs { background: linear-gradient(90deg, #000000, #333333); }
+    .bar-fill.angular { background: linear-gradient(90deg, #dd0031, #c3002f); }
+    .bar-fill.sveltekit { background: linear-gradient(90deg, #ff3e00, #ff6347); }
+
+    .winner-badge {
+      background: #4caf50;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.75em;
+      font-weight: 600;
+    }
+
+    .chart-container {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+
+    .chart-container h2 {
+      color: #667eea;
+      margin-bottom: 20px;
+      font-size: 1.5em;
+    }
+
+    canvas {
+      max-height: 400px;
+    }
+
+    .summary-table {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    th {
+      background: #f8f9fa;
+      font-weight: 600;
+      color: #667eea;
+    }
+
+    tr:hover {
+      background: #f8f9fa;
+    }
+
+    .controls {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 1em;
+      transition: background 0.3s ease;
+    }
+
+    button:hover {
+      background: #764ba2;
+    }
+
+    .status-indicator {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .status-pass { background: #4caf50; }
+    .status-warn { background: #ff9800; }
+    .status-fail { background: #f44336; }
+
+    footer {
+      text-align: center;
+      color: white;
+      margin-top: 50px;
+      padding: 20px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: white;
+      font-size: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Pokédex Performance Dashboard</h1>
+      <p class="subtitle">Framework Comparison: Next.js vs Angular vs SvelteKit</p>
+    </header>
+
+    <div class="controls">
+      <button onclick="loadData()">Refresh Data</button>
+      <button onclick="exportToCSV()">Export to CSV</button>
+      <button onclick="exportToJSON()">Export to JSON</button>
+      <span id="lastUpdated" style="margin-left: auto; color: #666;"></span>
+    </div>
+
+    <div id="loading" class="loading">
+      Loading performance data...
+    </div>
+
+    <div id="dashboard" style="display: none;">
+      <!-- Core Web Vitals -->
+      <div class="chart-container">
+        <h2>Core Web Vitals</h2>
+        <canvas id="webVitalsChart"></canvas>
+      </div>
+
+      <!-- Load Time Metrics -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <h3>First Contentful Paint (FCP)</h3>
+          <div id="fcpComparison" class="framework-comparison"></div>
+        </div>
+        <div class="metric-card">
+          <h3>Largest Contentful Paint (LCP)</h3>
+          <div id="lcpComparison" class="framework-comparison"></div>
+        </div>
+        <div class="metric-card">
+          <h3>Time to Interactive (TTI)</h3>
+          <div id="ttiComparison" class="framework-comparison"></div>
+        </div>
+        <div class="metric-card">
+          <h3>Total Blocking Time (TBT)</h3>
+          <div id="tbtComparison" class="framework-comparison"></div>
+        </div>
+      </div>
+
+      <!-- Bundle Size Comparison -->
+      <div class="chart-container">
+        <h2>Bundle Size Comparison</h2>
+        <canvas id="bundleSizeChart"></canvas>
+      </div>
+
+      <!-- API Performance -->
+      <div class="chart-container">
+        <h2>API Response Times (p95)</h2>
+        <canvas id="apiPerformanceChart"></canvas>
+      </div>
+
+      <!-- Developer Experience -->
+      <div class="chart-container">
+        <h2>Developer Experience Metrics</h2>
+        <canvas id="dxChart"></canvas>
+      </div>
+
+      <!-- Summary Table -->
+      <div class="summary-table">
+        <h2>Performance Summary</h2>
+        <table id="summaryTable">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Next.js</th>
+              <th>Angular + NestJS</th>
+              <th>SvelteKit</th>
+              <th>Winner</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTableBody">
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer>
+      <p>Performance testing infrastructure for Pokédex framework comparison</p>
+      <p>Built with Chart.js and modern web standards</p>
+    </footer>
+  </div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>

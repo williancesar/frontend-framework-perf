@@ -1,0 +1,956 @@
+openapi: 3.0.3
+info:
+  title: Pokédex API
+  description: RESTful API for Gen 1 Pokédex application with authentication, favorites, and advanced search
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: api@pokedex.dev
+servers:
+  - url: http://localhost:3000
+    description: Development server
+  - url: https://api.pokedex.dev
+    description: Production server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT authentication token
+
+  schemas:
+    Error:
+      type: object
+      required:
+        - success
+        - error
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: "VALIDATION_ERROR"
+            message:
+              type: string
+              example: "Invalid input data"
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+
+    Type:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 10
+        name:
+          type: string
+          example: "Fire"
+        color_hex:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+          example: "#F08030"
+
+    Ability:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Overgrow"
+        description:
+          type: string
+          example: "Powers up Grass-type moves when HP is low"
+        is_hidden:
+          type: boolean
+          example: false
+
+    Stats:
+      type: object
+      properties:
+        hp:
+          type: integer
+          minimum: 1
+          maximum: 255
+          example: 45
+        attack:
+          type: integer
+          minimum: 1
+          maximum: 255
+          example: 49
+        defense:
+          type: integer
+          minimum: 1
+          maximum: 255
+          example: 49
+        special_attack:
+          type: integer
+          minimum: 1
+          maximum: 255
+          example: 65
+        special_defense:
+          type: integer
+          minimum: 1
+          maximum: 255
+          example: 65
+        speed:
+          type: integer
+          minimum: 1
+          maximum: 255
+          example: 45
+        total:
+          type: integer
+          example: 318
+
+    PokemonSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        national_dex_number:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Bulbasaur"
+        types:
+          type: array
+          items:
+            type: string
+          example: ["Grass", "Poison"]
+        sprite_url:
+          type: string
+          format: uri
+          example: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png"
+        stat_total:
+          type: integer
+          example: 318
+
+    PokemonDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        national_dex_number:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Bulbasaur"
+        height:
+          type: number
+          format: float
+          example: 0.7
+        weight:
+          type: number
+          format: float
+          example: 6.9
+        base_experience:
+          type: integer
+          example: 64
+        sprite_url:
+          type: string
+          format: uri
+        sprite_shiny_url:
+          type: string
+          format: uri
+        artwork_url:
+          type: string
+          format: uri
+        description:
+          type: string
+          example: "A strange seed was planted on its back at birth..."
+        species:
+          type: string
+          example: "Seed Pokémon"
+        is_legendary:
+          type: boolean
+          example: false
+        is_mythical:
+          type: boolean
+          example: false
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/Type'
+        abilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ability'
+        stats:
+          $ref: '#/components/schemas/Stats'
+        metadata:
+          type: object
+          additionalProperties: true
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        email:
+          type: string
+          format: email
+          example: "trainer@pokedex.dev"
+        username:
+          type: string
+          example: "ashketchum"
+        display_name:
+          type: string
+          example: "Ash Ketchum"
+        avatar_url:
+          type: string
+          format: uri
+        created_at:
+          type: string
+          format: date-time
+
+    AuthTokens:
+      type: object
+      properties:
+        access_token:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        refresh_token:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        token_type:
+          type: string
+          example: "Bearer"
+        expires_in:
+          type: integer
+          description: "Access token expiration in seconds"
+          example: 3600
+
+    Favorite:
+      type: object
+      properties:
+        pokemon_id:
+          type: integer
+          example: 25
+        pokemon:
+          $ref: '#/components/schemas/PokemonSummary'
+        notes:
+          type: string
+          example: "My favorite electric type!"
+        created_at:
+          type: string
+          format: date-time
+
+    PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          example: 151
+        total_pages:
+          type: integer
+          example: 8
+        has_next:
+          type: boolean
+          example: true
+        has_prev:
+          type: boolean
+          example: false
+
+paths:
+  # Pokemon Endpoints
+  /api/pokemon:
+    get:
+      tags:
+        - Pokemon
+      summary: List all Pokémon with pagination and filters
+      operationId: listPokemon
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: type
+          in: query
+          description: Filter by type name
+          schema:
+            type: string
+            example: "Fire"
+        - name: search
+          in: query
+          description: Search by name (fuzzy matching)
+          schema:
+            type: string
+            example: "pika"
+        - name: minStatTotal
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 720
+        - name: maxStatTotal
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 720
+        - name: isLegendary
+          in: query
+          schema:
+            type: boolean
+        - name: isMythical
+          in: query
+          schema:
+            type: boolean
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [id, name, statTotal, hp, attack, defense, speed]
+            default: id
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PokemonSummary'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+                  error:
+                    type: null
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Too many requests
+          headers:
+            X-RateLimit-Limit:
+              schema:
+                type: integer
+              description: Request limit per hour
+            X-RateLimit-Remaining:
+              schema:
+                type: integer
+              description: Remaining requests
+            X-RateLimit-Reset:
+              schema:
+                type: integer
+              description: Unix timestamp when limit resets
+
+  /api/pokemon/{id}:
+    get:
+      tags:
+        - Pokemon
+      summary: Get single Pokémon details
+      operationId: getPokemonById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 151
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/PokemonDetail'
+                  meta:
+                    type: object
+                  error:
+                    type: null
+        '404':
+          description: Pokémon not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/pokemon/search:
+    get:
+      tags:
+        - Pokemon
+      summary: Advanced Pokémon search
+      operationId: searchPokemon
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Search query
+          schema:
+            type: string
+            minLength: 2
+        - name: types
+          in: query
+          description: Comma-separated list of types
+          schema:
+            type: string
+            example: "Fire,Flying"
+        - name: abilities
+          in: query
+          description: Comma-separated list of abilities
+          schema:
+            type: string
+        - name: minHp
+          in: query
+          schema:
+            type: integer
+        - name: maxHp
+          in: query
+          schema:
+            type: integer
+        - name: minAttack
+          in: query
+          schema:
+            type: integer
+        - name: maxAttack
+          in: query
+          schema:
+            type: integer
+        - name: minDefense
+          in: query
+          schema:
+            type: integer
+        - name: maxDefense
+          in: query
+          schema:
+            type: integer
+        - name: minSpeed
+          in: query
+          schema:
+            type: integer
+        - name: maxSpeed
+          in: query
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PokemonSummary'
+                  meta:
+                    allOf:
+                      - $ref: '#/components/schemas/PaginationMeta'
+                      - type: object
+                        properties:
+                          query:
+                            type: string
+                          filters_applied:
+                            type: integer
+                  error:
+                    type: null
+
+  # Type Endpoints
+  /api/types:
+    get:
+      tags:
+        - Types
+      summary: List all Pokémon types
+      operationId: listTypes
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Type'
+                  meta:
+                    type: object
+                  error:
+                    type: null
+
+  # Authentication Endpoints
+  /api/auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register new user
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "trainer@pokedex.dev"
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  example: "SecurePass123!"
+                username:
+                  type: string
+                  minLength: 3
+                  maxLength: 20
+                  pattern: '^[a-zA-Z0-9_]+$'
+                  example: "ashketchum"
+                display_name:
+                  type: string
+                  example: "Ash Ketchum"
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/User'
+                      tokens:
+                        $ref: '#/components/schemas/AuthTokens'
+                  meta:
+                    type: object
+                  error:
+                    type: null
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Email or username already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Login user
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "trainer@pokedex.dev"
+                password:
+                  type: string
+                  format: password
+                  example: "SecurePass123!"
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/User'
+                      tokens:
+                        $ref: '#/components/schemas/AuthTokens'
+                  meta:
+                    type: object
+                  error:
+                    type: null
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/logout:
+    post:
+      tags:
+        - Authentication
+      summary: Logout user
+      operationId: logout
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Logged out successfully"
+                  meta:
+                    type: object
+                  error:
+                    type: null
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/refresh:
+    post:
+      tags:
+        - Authentication
+      summary: Refresh access token
+      operationId: refreshToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - refresh_token
+              properties:
+                refresh_token:
+                  type: string
+                  example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+      responses:
+        '200':
+          description: Token refreshed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      tokens:
+                        $ref: '#/components/schemas/AuthTokens'
+                  meta:
+                    type: object
+                  error:
+                    type: null
+        '401':
+          description: Invalid refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/me:
+    get:
+      tags:
+        - Authentication
+      summary: Get current user profile
+      operationId: getCurrentUser
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/User'
+                  meta:
+                    type: object
+                  error:
+                    type: null
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # Favorites Endpoints
+  /api/favorites:
+    get:
+      tags:
+        - Favorites
+      summary: Get user's favorite Pokémon
+      operationId: getFavorites
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [created_at, pokemon_id, pokemon_name]
+            default: created_at
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Favorite'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+                  error:
+                    type: null
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/favorites/{pokemonId}:
+    post:
+      tags:
+        - Favorites
+      summary: Add Pokémon to favorites
+      operationId: addFavorite
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: pokemonId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 151
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes:
+                  type: string
+                  maxLength: 500
+                  example: "My starter Pokémon!"
+      responses:
+        '201':
+          description: Added to favorites
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Favorite'
+                  meta:
+                    type: object
+                  error:
+                    type: null
+        '400':
+          description: Already in favorites
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Pokémon not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags:
+        - Favorites
+      summary: Remove Pokémon from favorites
+      operationId: removeFavorite
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: pokemonId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 151
+      responses:
+        '200':
+          description: Removed from favorites
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: "Pokémon removed from favorites"
+                  meta:
+                    type: object
+                  error:
+                    type: null
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not in favorites
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+tags:
+  - name: Pokemon
+    description: Pokémon data operations
+  - name: Types
+    description: Pokémon type information
+  - name: Authentication
+    description: User authentication and authorization
+  - name: Favorites
+    description: User favorite Pokémon management

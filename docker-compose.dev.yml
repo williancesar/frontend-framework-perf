@@ -1,0 +1,100 @@
+version: '3.9'
+
+# =====================================================
+# Development Override Configuration
+# Extends docker-compose.yml with dev-specific settings
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+# =====================================================
+
+services:
+  postgres:
+    environment:
+      # More verbose logging for development
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.UTF-8"
+
+    volumes:
+      # Mount local SQL scripts for live editing
+      - ./scripts:/scripts:ro
+
+    # Development-friendly settings
+    command: >
+      postgres
+      -c shared_buffers=128MB
+      -c max_connections=100
+      -c log_statement=all
+      -c log_duration=on
+      -c log_min_duration_statement=0
+      -c log_connections=on
+      -c log_disconnections=on
+      -c log_line_prefix='%t [%p]: [%l-1] user=%u,db=%d '
+
+    labels:
+      com.pokedex.environment: "development"
+
+  redis:
+    # Development settings - less strict caching
+    command: >
+      redis-server
+      --maxmemory 128mb
+      --maxmemory-policy allkeys-lru
+      --save 900 1
+      --save 300 10
+      --save 60 10000
+      --appendonly no
+      --loglevel debug
+
+    labels:
+      com.pokedex.environment: "development"
+
+  # Auto-enable admin tools in development
+  pgadmin:
+    profiles: []  # Remove profile requirement - always starts in dev
+
+  redis-commander:
+    profiles: []  # Remove profile requirement - always starts in dev
+
+  # Development database backup service
+  db-backup:
+    image: postgres:16-alpine
+    container_name: pokedex-db-backup
+    restart: "no"
+
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: pokedex
+      PGUSER: pokedex_user
+      PGPASSWORD: pokedex_pass
+
+    volumes:
+      - ./backups:/backups
+
+    networks:
+      - pokedex-network
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    # Manual backup command: docker-compose run db-backup
+    command: >
+      sh -c "
+        echo 'Creating backup...' &&
+        pg_dump -Fc -f /backups/pokedex-$$(date +%Y%m%d-%H%M%S).dump &&
+        echo 'Backup created successfully'
+      "
+
+    profiles:
+      - backup
+
+# Development-specific volumes
+volumes:
+  # Named volumes for easier inspection
+  postgres_data:
+    name: pokedex-postgres-data-dev
+
+  redis_data:
+    name: pokedex-redis-data-dev
+
+  pgadmin_data:
+    name: pokedex-pgadmin-data-dev
